@@ -1,0 +1,31 @@
+{
+  "name": "@sixra/devkit",
+  "version": "1.0.0",
+  "description": "Shared build tooling for static Astro sites: size budgets, hooks, lint and format configs",
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:sixra/devkit",
+  "bin": {
+    "build-stats": "./bin/build-stats.js"
+  },
+  "exports": {
+    "./eslint": "./configs/eslint.js",
+    "./prettier": "./configs/prettier.js",
+    "./lefthook/base.yml": "./lefthook/base.yml"
+  },
+  "files": [
+    "bin",
+    "configs",
+    "lefthook"
+  ],
+  "peerDependencies": {
+    "@eslint/js": ">=9",
+    "eslint": ">=9",
+    "eslint-plugin-astro": ">=1",
+    "globals": ">=15",
+    "typescript-eslint": ">=8"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

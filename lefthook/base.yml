@@ -1,0 +1,43 @@
+# Shared git hooks for all site repos, consumed via lefthook `extends`:
+#
+#   # lefthook.yml in the consumer repo
+#   extends:
+#     - node_modules/@sixra/devkit/lefthook/base.yml
+#
+# Per-repo verification lives in each repo's `verify` package script.
+#
+# pre-commit jobs run sequentially: eslint --fix first, then prettier --write
+# (both touch the same files; parallel would race two writers). `stage_fixed`
+# re-stages what they fix.
+pre-commit:
+  jobs:
+    - name: eslint
+      glob: '*.{js,mjs,ts,astro}'
+      run: pnpm exec eslint --fix {staged_files}
+      stage_fixed: true
+    - name: prettier
+      glob: '*.{js,mjs,ts,astro,json,md,css,yml,yaml}'
+      run: pnpm exec prettier --write {staged_files}
+      stage_fixed: true
+
+# Conventional Commits. `{1}` is the commit-message file path.
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: pnpm exec commitlint --edit {1}
+
+# Full verification before pushing main; other branches push freely.
+# `follow` streams output live so a multi-minute build doesn't look frozen.
+pre-push:
+  follow: true
+  jobs:
+    - name: verify-main
+      run: |
+        # Detached HEAD resolves to "detached" and still verifies: an unknown
+        # state must fail closed, not silently skip the gate.
+        branch=$(git symbolic-ref --short HEAD 2>/dev/null || echo detached)
+        if [ "$branch" != "main" ] && [ "$branch" != "detached" ]; then
+          echo "Skipping pre-push checks (not on main)"
+          exit 0
+        fi
+        pnpm verify
