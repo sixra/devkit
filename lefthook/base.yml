@@ -12,11 +12,11 @@
 pre-commit:
   jobs:
     - name: eslint
-      glob: '*.{js,mjs,ts,astro}'
+      glob: '*.{js,mjs,ts,astro,svelte}'
       run: pnpm exec eslint --fix {staged_files}
       stage_fixed: true
     - name: prettier
-      glob: '*.{js,mjs,ts,astro,json,md,css,yml,yaml}'
+      glob: '*.{js,mjs,ts,astro,svelte,json,md,css,yml,yaml}'
       run: pnpm exec prettier --write {staged_files}
       stage_fixed: true
 

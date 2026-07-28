@@ -1,8 +1,8 @@
 # devkit
 
-Shared build tooling for my static Astro sites. Consumed as a pinned git
-dependency; the lockfile freezes the exact commit until a project runs
-`pnpm update`.
+Shared build tooling for my static Astro (and Astro/Svelte) sites. Consumed as a
+git dependency pinned to a **tagged release** (`#semver:^1.0.0`); the lockfile
+freezes the exact resolved tag until a project runs `pnpm update`.
 
 ## Tools
 
@@ -45,6 +45,22 @@ import base from '@sixra/devkit/eslint';
 export default defineConfig([...base /* , repo-local blocks */]);
 ```
 
+Svelte repos additionally spread the opt-in Svelte layer (Astro-only repos skip it
+and carry no Svelte deps):
+
+```js
+import { defineConfig } from 'eslint/config';
+import base from '@sixra/devkit/eslint';
+import svelte from '@sixra/devkit/eslint-svelte';
+
+export default defineConfig([...base, ...svelte /* , repo-local blocks */]);
+```
+
+That layer needs two extra peers installed in the consumer: `eslint-plugin-svelte`
+and `svelte-eslint-parser` (both declared as optional peers). For Prettier, add
+`prettier-plugin-svelte` to `plugins` — the base already carries the `*.svelte`
+parser override.
+
 ```js
 // prettier.config.mjs
 import base from '@sixra/devkit/prettier';
@@ -68,12 +84,16 @@ dependencies): `eslint`, `@eslint/js`, `typescript-eslint`,
 ```jsonc
 // package.json
 "devDependencies": {
-  "@sixra/devkit": "github:sixra/devkit#main"
+  "@sixra/devkit": "github:sixra/devkit#semver:^1.0.0"
 },
 "scripts": {
   "build": "astro build && build-stats"
 }
 ```
+
+`#semver:^1.0.0` resolves to the newest matching `vX.Y.Z` tag, so `pnpm update
+@sixra/devkit` picks up minor/patch releases automatically and gates majors. Pin
+`#main` only for testing an unreleased change.
 
 Add a `size-budgets.json` in the repo root (all values in KB; text categories
 are budgeted on gzip size, media on raw size; `total` works in either table):
@@ -95,11 +115,14 @@ Assumes the standard shape: Astro, pnpm, Cloudflare Pages, `main` deploys.
 1. Install devkit and the tooling it plugs into:
 
    ```
-   pnpm add -D github:sixra/devkit#main \
+   pnpm add -D github:sixra/devkit#semver:^1.0.0 \
      eslint @eslint/js typescript-eslint eslint-plugin-astro globals \
      prettier prettier-plugin-astro @ianvs/prettier-plugin-sort-imports \
      lefthook @commitlint/cli @commitlint/config-conventional
    ```
+
+   Astro/Svelte repos also add: `eslint-plugin-svelte svelte-eslint-parser
+   prettier-plugin-svelte` (and spread `@sixra/devkit/eslint-svelte`).
 
 2. Drop in the stubs:
    - `lefthook.yml`: `extends: [node_modules/@sixra/devkit/lefthook/base.yml]`
@@ -141,12 +164,16 @@ above must not be repurposed.
 
 `main` is always shippable; experiments live on branches.
 
-The rollout order matters — a consumer pushed with a stale lockfile deploys
-the OLD devkit (this has broken deploys before):
+Every release is a git tag, so consumers pin `#semver:^1.0.0` and move only on
+`pnpm update`. The rollout order matters — a consumer pushed with a stale
+lockfile deploys the OLD devkit (this has broken deploys before):
 
-1. Push devkit.
-2. In each consumer: `pnpm update @sixra/devkit`.
+1. Land the change on `main`, bump `version`, then **tag and push**:
+   `git tag vX.Y.Z && git push --tags`. `main` may move freely between releases
+   without affecting any deploy.
+2. In each consumer: `pnpm update @sixra/devkit` (resolves the newest matching
+   tag).
 3. Commit the lockfile change in the consumer, then push it.
 
-The lockfile pins the resolved commit, so deploys are reproducible and a bad
-push here breaks nothing until a consumer explicitly updates.
+The lockfile pins the resolved tag, so deploys are reproducible and a bad push
+here breaks nothing until a consumer explicitly updates.

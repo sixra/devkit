@@ -16,5 +16,11 @@ export default {
       files: '*.astro',
       options: { parser: 'astro' },
     },
+    // Inert in Astro-only repos (no *.svelte files to match); Svelte repos add
+    // the `prettier-plugin-svelte` plugin and this override drives it.
+    {
+      files: '*.svelte',
+      options: { parser: 'svelte' },
+    },
   ],
 };
