@@ -1,2 +1,10 @@
 node_modules/
 .DS_Store
+
+# Playwright MCP scratch snapshots
+.playwright-mcp/
+
+# mise (Node is pinned via .nvmrc; keep local mise files out of git)
+mise.toml
+.mise.toml
+.tool-versions
